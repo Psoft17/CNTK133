@@ -419,6 +419,6 @@ async function cropConfirm() {
     startRealtime();   // 🔥 WebSocket realtime
   } catch(err) {
     document.getElementById('global-loading').innerHTML=
-      `<p style="color:var(--red);font-size:14px">⚠️ Lỗi kết nối Supabase:<br>${err.message}<br><br><small>Kiểm tra SUPABASE_URL và SUPABASE_ANON_KEY trong file HTML.</small></p>`;
+      `<p style="color:var(--red);font-size:14px">⚠️ Lỗi kết nối Supabase:<br>${err.message}<br><br><small>Kiểm tra SUPABASE_URL và SUPABASE_ANON trong js/config.local.js.</small></p>`;
   }
 })();

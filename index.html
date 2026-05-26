@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quản Lý Công Nợ</title>
+<title data-brand="pageTitle">App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -12,12 +12,13 @@
 <link rel="apple-touch-icon" href="icon/big.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CN 133">
+<meta name="apple-mobile-web-app-title" content="App">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#191325">
 
 <!-- ✅ Supabase JS CDN -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/brand.config.js?v=brand-20260522-1"></script>
 <!-- Icons -->
 <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
 </head>
@@ -32,8 +33,8 @@
   <div class="sb-logo">
     <div class="mark"><img src="icon/big.png" style="width:100%;height:100%;object-fit:contain"></div>
     <div class="sb-logo-text">
-      <h2>133 Trung Kính</h2>
-      <p>Quản lý chi tiêu chi nhánh</p>
+      <h2 data-brand="sidebarTitle">Tên hiển thị</h2>
+      <p data-brand="tagline">Quản lý chi tiêu</p>
     </div>
   </div>
   <nav class="sb-nav">
@@ -410,7 +411,7 @@
 
 <!-- Email thông báo nhân viên -->
 <div class="modal-overlay" id="modal-email-nv" onclick="closeOnBg(event,'modal-email-nv')">
-  <div class="modal" style="max-width:400px">
+  <div class="modal">
     <div class="modal-head"><h3><i class="ri-mail-settings-line"></i> Email thông báo</h3><button class="modal-close" onclick="closeModal('modal-email-nv')"><i class="ri-close-line"></i></button></div>
     <div class="modal-body">
       <input type="hidden" id="email-nv-id">
@@ -493,6 +494,8 @@
 
 
 <!-- ══════════ JAVASCRIPT ══════════ -->
+<script src="js/config.local.js?v=local-20260522-1"></script>
+<script src="js/branding.js?v=brand-20260522-1"></script>
 <script src="js/api.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/modal.js"></script>

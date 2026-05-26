@@ -1,7 +1,7 @@
 {
-  "name": "Quản Lý Công Nợ 133",
-  "short_name": "CN 133",
-  "description": "Quản lý chi tiêu nội bộ chi nhánh 133 Trung Kính",
+  "name": "App",
+  "short_name": "App",
+  "description": "Ứng dụng quản lý chi tiêu nội bộ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

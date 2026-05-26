@@ -117,7 +117,7 @@ function _animateDashboard(){
 function _animatePage(name){
   function run(el,kf,delay){ el.style.animation='none'; requestAnimationFrame(()=>{ el.style.animation=`${kf} .35s ease ${delay}ms both`; }); }
   if(name==='nhanvien'){
-    document.querySelectorAll('#nv-grid .emp-card').forEach((el,i)=>run(el,'dbStatIn',i*55));
+    document.querySelectorAll('#nv-grid .emp-row').forEach((el,i)=>run(el,'dbRowIn',i*45));
   } else if(name==='phieuchi'){
     document.querySelectorAll('#pc-table tr').forEach((el,i)=>run(el,'dbRowIn',i*38));
   } else if(name==='quychung'){
@@ -157,7 +157,7 @@ function renderSug(id, list, showBtn, nvMap) {
       }).join('');
 }
 
-function renderNV(d) {
+function renderNVCardLegacy(d) {
   const sMap={}; d.soDuList.forEach(n=>sMap[n.id]=n.soDu);
   document.getElementById('nv-sub').textContent = d.nhanVien.length+' người trong nhóm';
   document.getElementById('nv-grid').innerHTML = d.nhanVien.length
@@ -174,6 +174,56 @@ function renderNV(d) {
       }).join('')
     : '<div class="empty"><span><i class="ri-user-line"></i></span>Chưa có nhân viên.</div>';
 }
+function renderNV(d) {
+  const sMap={}; d.soDuList.forEach(n=>sMap[n.id]=n.soDu);
+  document.getElementById('nv-sub').textContent = d.nhanVien.length+' người trong nhóm';
+  document.getElementById('nv-grid').innerHTML = d.nhanVien.length
+    ? `<div class="emp-table-card">
+        <div class="tbl-wrap">
+          <table class="emp-table">
+            <thead><tr>
+              <th>Nhân viên</th>
+              <th>Mã NV</th>
+              <th>Email thông báo</th>
+              <th>Số dư</th>
+              <th>Trạng thái</th>
+              <th></th>
+            </tr></thead>
+            <tbody>${d.nhanVien.map(nv=>{
+              const sd=sMap[nv.id]||0;
+              const cc=sd>0?'c-pos':sd<0?'c-neg':'c-neu';
+              const statusCls=sd>0?'emp-status pos':sd<0?'emp-status neg':'emp-status neu';
+              const t=sd>0?'<i class="ri-arrow-up-line"></i> Dư nợ cho vay':sd<0?'<i class="ri-arrow-down-line"></i> Đang nợ':'<i class="ri-refresh-line"></i> Đã cân bằng';
+              const emailCell = nv.email
+                ? `<div class="emp-email emp-email-row"><i class="ri-mail-check-line"></i><span title="${nv.email}">${nv.email}</span><button class="emp-email-edit" onclick="editEmailNV('${nv.id}','${nv.email}')" title="Sửa email"><i class="ri-pencil-line"></i></button></div>`
+                : `<button class="emp-email-add emp-email-add-row" onclick="editEmailNV('${nv.id}','')"><i class="ri-mail-add-line"></i> Thêm email</button>`;
+              return `<tr class="emp-row">
+                <td>
+                  <div class="emp-person">
+                    ${avatarHtml(nv,34,true)}
+                    <div>
+                      <div class="emp-name">${nv.hoTen}</div>
+                      <div class="emp-sub">Nhân viên</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="badge bd-gray emp-code">${nv.id}</span></td>
+                <td>${emailCell}</td>
+                <td class="emp-bal ${cc}">${fVND(sd)}</td>
+                <td><span class="${statusCls}">${t}</span></td>
+                <td><div class="action-btns emp-actions">
+                  <button class="btn-icon edit" onclick="editEmailNV('${nv.id}','${nv.email||''}')" title="Sửa email"><i class="ri-mail-settings-line"></i></button>
+                  <button class="btn-icon edit" onclick="triggerAvatarUpload('${nv.id}')" title="Đổi ảnh"><i class="ri-camera-line"></i></button>
+                  <button class="btn-icon edit" onclick="triggerQRUpload('${nv.id}')" title="Cập nhật QR"><i class="ri-qr-code-line"></i></button>
+                </div></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>
+      </div>`
+    : '<div class="empty"><span><i class="ri-user-line"></i></span>Chưa có nhân viên.</div>';
+}
+
 function editEmailNV(nvID, email) {
   document.getElementById('email-nv-id').value = nvID;
   document.getElementById('email-nv-input').value = email || '';

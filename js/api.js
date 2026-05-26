@@ -1,8 +1,13 @@
 // ╔══════════════════════════════════════════════════════╗
 // ║  ⚙️  CẤU HÌNH — Thay 2 giá trị này trước khi dùng  ║
 // ╚══════════════════════════════════════════════════════╝
-const SUPABASE_URL  = 'https://lhugrpvbdgllcyyanxcd.supabase.co';
-const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxodWdycHZiZGdsbGN5eWFueGNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5NDE5MTksImV4cCI6MjA5MDUxNzkxOX0.TXjENWdqjGgdLWPVgnTRbFnAsAAaHoQKOfI4mQoILG0';
+const APP_CONFIG = window.APP_CONFIG || {};
+const SUPABASE_URL  = APP_CONFIG.SUPABASE_URL || '';
+const SUPABASE_ANON = APP_CONFIG.SUPABASE_ANON || '';
+
+if (!SUPABASE_URL || !SUPABASE_ANON) {
+  throw new Error('Missing Supabase config. Create js/config.local.js from js/config.local.example.js.');
+}
 
 // ── Khởi tạo Supabase client ──────────────────────────
 const { createClient } = supabase;

@@ -1,4 +1,4 @@
-const CACHE = 'cn133-v2';
+const CACHE = 'cn133-v8';
 const STATIC = [
   './css/style.css',
   './js/api.js',
@@ -24,6 +24,11 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = e.request.url;
+
+  if (url.endsWith('/js/brand.config.js') || url.endsWith('/js/config.local.js')) {
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    return;
+  }
 
   // HTML: luôn lấy từ network, fallback cache khi offline
   if (e.request.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/')) {

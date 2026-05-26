@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY')!
-const FROM       = 'Cong No 133 <onboarding@resend.dev>'
+const FROM = 'Cong No 133 <no-reply@gmail.com>'
 const APP_URL    = 'https://cn133tko.vercel.app'
 const APP_NAME   = 'Công Nợ 133'
 
