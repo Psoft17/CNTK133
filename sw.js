@@ -1,10 +1,11 @@
-const CACHE = 'cn133-v8';
+const CACHE = 'cn133-v11';
+// Query ?v= phải khớp với index.html, nếu không precache sẽ không match request
 const STATIC = [
-  './css/style.css',
-  './js/api.js',
-  './js/ui.js',
-  './js/modal.js',
-  './js/logic.js',
+  './css/style.css?v=20260731-1',
+  './js/api.js?v=20260731-1',
+  './js/ui.js?v=20260731-1',
+  './js/modal.js?v=20260731-1',
+  './js/logic.js?v=20260731-1',
   './icon/big.png',
 ];
 

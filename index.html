@@ -6,7 +6,7 @@
 <title data-brand="pageTitle">App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20260731-1">
 <link rel="icon" href="icon/big.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon/big.png">
@@ -74,6 +74,9 @@
   <div id="page-dashboard" class="page active">
     <div class="pg-header">
       <div><h1>Tổng quan</h1><p id="db-sub">—</p></div>
+      <div class="pg-actions">
+        <button class="btn btn-gold" onclick="openModal('modal-phieuchi')"><i class="ri-add-circle-line"></i> Tạo phiếu mới</button>
+      </div>
     </div>
     <div class="stats-row c4" id="db-stats"></div>
     <div class="two-col">
@@ -209,7 +212,7 @@
     <div class="modal-body">
       <div id="nv-alert"></div>
       <div class="fgroup"><label>Họ và tên *</label><input id="nv-hoten" type="text" placeholder="Nguyễn Văn A"></div>
-      <div class="fgroup"><label>Email (không bắt buộc)</label><input id="nv-email" type="email" placeholder="example@email.com"></div>
+      <div class="fgroup"><label>Email nhận thông báo</label><input id="nv-email" type="email" placeholder="example@gmail.com"></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal('modal-nhanvien')">Huỷ</button>
@@ -412,12 +415,12 @@
 <!-- Email thông báo nhân viên -->
 <div class="modal-overlay" id="modal-email-nv" onclick="closeOnBg(event,'modal-email-nv')">
   <div class="modal">
-    <div class="modal-head"><h3><i class="ri-mail-settings-line"></i> Email thông báo</h3><button class="modal-close" onclick="closeModal('modal-email-nv')"><i class="ri-close-line"></i></button></div>
+    <div class="modal-head"><h3><i class="ri-mail-settings-line"></i> Email nhận thông báo</h3><button class="modal-close" onclick="closeModal('modal-email-nv')"><i class="ri-close-line"></i></button></div>
     <div class="modal-body">
       <input type="hidden" id="email-nv-id">
       <div id="email-nv-alert"></div>
       <div class="fgroup"><label>Địa chỉ email</label><input id="email-nv-input" type="email" placeholder="example@gmail.com"></div>
-      <p style="font-size:12px;color:var(--muted);margin:0;line-height:1.6">Nhận thông báo tự động khi có <strong style="color:var(--text)">phiếu chi</strong>, <strong style="color:var(--text)">thanh toán</strong>, hoặc <strong style="color:var(--text)">biến động quỹ</strong> mới. Để trống nếu không muốn nhận.</p>
+      <p style="font-size:12px;color:var(--muted);margin:0;line-height:1.6">Email này sẽ nhận thông báo khi dữ liệu được thêm, chỉnh sửa hoặc xóa.</p>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal('modal-email-nv')">Huỷ</button>
@@ -496,10 +499,10 @@
 <!-- ══════════ JAVASCRIPT ══════════ -->
 <script src="js/config.local.js?v=local-20260522-1"></script>
 <script src="js/branding.js?v=brand-20260522-1"></script>
-<script src="js/api.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/modal.js"></script>
-<script src="js/logic.js"></script>
+<script src="js/api.js?v=20260731-1"></script>
+<script src="js/ui.js?v=20260731-1"></script>
+<script src="js/modal.js?v=20260731-1"></script>
+<script src="js/logic.js?v=20260731-1"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
