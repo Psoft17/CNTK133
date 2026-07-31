@@ -202,9 +202,11 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--te
 }
 .dpcal.open{opacity:1;transform:none;pointer-events:all}
 
+/* ⚠ Chiều cao lịch phải là HẰNG SỐ (347px) — mọi hàng đều khóa cứng px.
+   Nếu chiều cao đổi theo tháng, popup sẽ nhảy vị trí khi bấm ‹ ›. */
 .dp-quick{display:flex;gap:8px;padding:10px 10px 8px;border-bottom:1px solid var(--border)}
 .dp-qbtn{
-  flex:1;padding:7px 6px;font-size:11.5px;font-weight:600;
+  flex:1;height:31px;padding:0 6px;font-size:11.5px;font-weight:600;
   border:1.5px solid var(--border);border-radius:8px;
   background:var(--surface-2);color:var(--text);cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:5px;
@@ -223,11 +225,21 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--te
 }
 .dp-nav:hover{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
 
-.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);padding:8px 8px 10px;gap:2px}
-.dp-wd{text-align:center;font-size:10.5px;font-weight:700;color:var(--muted);padding:3px 0 5px}
-.dp-wd:last-child{color:#e06060}
+/* 1 hàng thứ + đúng 6 hàng ngày, kích thước cố định → lưới luôn cao 231px */
+.dp-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);
+  grid-template-rows:21px repeat(6,33px);
+  padding:8px 8px 10px;gap:2px;
+}
+.dp-wd{
+  display:flex;align-items:center;justify-content:center;
+  font-size:10.5px;font-weight:700;color:var(--muted);
+}
+/* CN = ô thứ 7. Không dùng :last-child vì trong .dp-grid còn 42 ô ngày phía sau */
+.dp-wd:nth-child(7){color:#e06060}
 .dp-day{
-  text-align:center;font-size:13px;padding:7px 2px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;cursor:pointer;
   border-radius:7px;color:var(--text);
   transition:background .12s,color .12s,transform .1s;
   font-weight:500;border:1.5px solid transparent;

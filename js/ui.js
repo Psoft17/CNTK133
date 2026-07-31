@@ -870,7 +870,8 @@ else _initCustomSelects();
   }
   function _fmt(y,m,d){return String(d).padStart(2,'0')+'/'+String(m+1).padStart(2,'0')+'/'+y;}
   function _close(){_cal.classList.remove('open');_inp=null;}
-  // Đo chiều cao thật sau khi render (tháng 5 hàng vs 6 hàng chênh ~32px)
+  // Lịch luôn 6 hàng nên h cố định → vị trí chỉ phụ thuộc vào ô input,
+  // đổi tháng bao nhiêu lần cũng đứng yên tại chỗ.
   function _pos(inp){
     const r=inp.getBoundingClientRect();
     const PAD=8,GAP=4;
@@ -898,6 +899,9 @@ else _initCustomSelects();
       const isSun=new Date(_y,_m,d).getDay()===0;
       cells+=`<div class="dp-day${isT?' dp-today':''}${isS?' dp-sel':''}${isSun?' dp-sun':''}" data-d="${d}">${d}</div>`;
     }
+    // Luôn đủ 6 hàng (42 ô): chiều cao lịch không đổi giữa các tháng
+    // → đổi tháng không làm popup nhảy vị trí / lật trên-dưới
+    for(let i=fd+dim;i<42;i++) cells+='<div></div>';
     _cal.innerHTML=`
       <div class="dp-quick">
         <button class="dp-qbtn" data-v="${todayStr}"><i class="ri-calendar-check-line"></i> Hôm nay</button>
@@ -912,7 +916,8 @@ else _initCustomSelects();
         ${WDAYS.map(w=>`<div class="dp-wd">${w}</div>`).join('')}
         ${cells}
       </div>`;
-    if(_inp) _pos(_inp);
+    // KHÔNG gọi _pos() ở đây. Đổi tháng chỉ vẽ lại nội dung, tuyệt đối không
+    // đụng tới vị trí — nếu tính lại, sai số chiều cao sẽ làm popup nhảy.
   }
   function _pick(v){
     if(!_inp) return;
@@ -940,7 +945,8 @@ else _initCustomSelects();
     _inp=inp;
     const d=_parse(inp)||new Date();
     _y=d.getFullYear();_m=d.getMonth();
-    _render();   // _render() tự gọi _pos() sau khi có nội dung để đo đúng chiều cao
+    _render();      // vẽ nội dung trước để đo được chiều cao thật
+    _pos(inp);      // định vị đúng MỘT lần cho cả phiên mở
     requestAnimationFrame(()=>_cal.classList.add('open'));
   }
   window._initDatePickers=function(){
