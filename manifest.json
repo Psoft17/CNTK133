@@ -1,0 +1,16 @@
+{
+  "name": "App",
+  "short_name": "App",
+  "description": "Ứng dụng quản lý chi tiêu nội bộ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f0f4f8",
+  "theme_color": "#191325",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icon/big.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon/big.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon/big.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
