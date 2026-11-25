@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
@@ -6,7 +6,7 @@
 <title data-brand="pageTitle">App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20260731-2">
+<link rel="stylesheet" href="css/style.css?v=20261125-25">
 <link rel="icon" href="icon/big.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon/big.png">
@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="App">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#191325">
+<meta name="theme-color" content="#1b2236">
 
 <!-- ✅ Supabase JS CDN -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -24,21 +24,67 @@
 </head>
 <body>
 
+<!-- Logo Tokyocamera (SVG dùng chung cho loader + sidebar) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="tc-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f7941d"/><stop offset="1" stop-color="#f15a29"/>
+    </linearGradient>
+  </defs>
+  <symbol id="tc-logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="30" fill="url(#tc-grad)"/>
+    <circle cx="49.4" cy="50.6" r="24" fill="none" stroke="#fff" stroke-width="9.2"/>
+    <path d="M64.4 15.5A38.5 38.5 0 0 1 86.2 38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<!-- BOOT LOADER (Tokyocamera Loader v3) — ẩn đi khi init() tải xong dữ liệu -->
+<div id="boot-loader" class="boot-loader" role="status" aria-label="Đang tải">
+  <div class="bl-inner">
+    <div class="bl-logo-stage"><svg class="bl-logo"><use href="#tc-logo"/></svg></div>
+    <div class="bl-brand"><span id="bl-typed"></span><span class="bl-cursor" aria-hidden="true"></span></div>
+  </div>
+</div>
+<script>
+  // Gõ chữ từng ký tự, giữ nguyên một lúc rồi xóa và lặp lại (dừng khi loader bị gỡ).
+  (function(){
+    var message = (window.BRAND_CONFIG && window.BRAND_CONFIG.loaderText) || 'TokyoCamera...';
+    var typed = document.getElementById('bl-typed');
+    var position = 0, removing = false, timer = null;
+    function typeWriter(){
+      if (!removing) {
+        position++; typed.textContent = message.slice(0, position);
+        if (position === message.length) { removing = true; timer = setTimeout(typeWriter, 1450); }
+        else timer = setTimeout(typeWriter, 115);
+      } else {
+        position--; typed.textContent = message.slice(0, position);
+        if (position === 0) { removing = false; timer = setTimeout(typeWriter, 420); }
+        else timer = setTimeout(typeWriter, 45);
+      }
+    }
+    typeWriter();
+    window.__blStop = function(){ clearTimeout(timer); };
+  })();
+</script>
+
+<!-- Lớp sơn cam phủ toàn màn hình (dưới thanh menu) — bị xóa dần sau khi menu dài ra -->
+<canvas id="screen-paint" class="screen-paint" aria-hidden="true"></canvas>
+
 <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')"><i class="ri-menu-3-line"></i></button>
 <input type="file" id="avt-file-input" accept="image/*" style="display:none" onchange="onAvatarFileSelected(event)">
 <input type="file" id="qr-file-input"  accept="image/*" style="display:none" onchange="onQRFileSelected(event)">
 
 <!-- SIDEBAR -->
-<aside class="sidebar">
+<aside class="sidebar sb-boot">
   <div class="sb-logo">
-    <div class="mark"><img src="icon/big.png" style="width:100%;height:100%;object-fit:contain"></div>
+    <div class="mark"><svg width="100%" height="100%"><use href="#tc-logo"/></svg></div>
     <div class="sb-logo-text">
       <h2 data-brand="sidebarTitle">Tên hiển thị</h2>
       <p data-brand="tagline">Quản lý chi tiêu</p>
     </div>
   </div>
   <nav class="sb-nav">
-    <div class="sb-item active" onclick="gotoPage('dashboard',this)"><span class="icon"><i class="ri-dashboard-2-line"></i></span><span class="sb-label">Dashboard</span></div>
+    <div class="sb-item active" onclick="gotoPage('dashboard',this)"><span class="icon"><i class="ri-home-5-line"></i></span><span class="sb-label">Dashboard</span></div>
     <div class="sb-item" onclick="gotoPage('nhanvien',this)"><span class="icon"><i class="ri-team-line"></i></span><span class="sb-label">Nhân Viên</span></div>
     <div class="sb-item" onclick="gotoPage('phieuchi',this)"><span class="icon"><i class="ri-file-list-3-line"></i></span><span class="sb-label">Phiếu Chi</span></div>
     <div class="sb-item" onclick="gotoPage('quychung',this)"><span class="icon"><i class="ri-safe-2-line"></i></span><span class="sb-label">Quỹ Chung</span></div>
@@ -48,7 +94,7 @@
 </aside>
 
 <!-- MAIN -->
-<main class="main">
+<main class="main boot-hide">
   <!-- NOTIFICATION BELL -->
   <div class="notif-wrap" id="notif-wrap">
     <button class="notif-bell" onclick="toggleNotif()">
@@ -64,10 +110,8 @@
     </div>
   </div>
 
-  <div id="global-loading" class="loading">
-    <span class="loader"></span>
-    <p style="margin-top:16px;color:var(--muted);font-size:14px">Loading...</p>
-  </div>
+  <!-- Chỉ dùng để hiện lỗi kết nối (màn loading giờ là #boot-loader) -->
+  <div id="global-loading" class="loading" style="display:none"></div>
   <div id="app-body" style="display:none">
 
   <!-- DASHBOARD -->
@@ -78,7 +122,8 @@
         <button class="btn btn-gold" onclick="openModal('modal-phieuchi')"><i class="ri-add-circle-line"></i> Tạo phiếu mới</button>
       </div>
     </div>
-    <div class="stats-row c4" id="db-stats"></div>
+    <div class="me-panel" id="db-me"></div>
+    <div class="stats-row db-hero" id="db-stats"></div>
     <div class="two-col">
       <div class="card">
         <div class="card-head"><h3><i class="ri-money-dollar-circle-line"></i> Số dư</h3></div>
@@ -117,6 +162,22 @@
       </div>
     </div>
     <div class="card">
+      <div class="qf-bar" id="pc-qf">
+        <div class="qf-chips" role="group" aria-label="Lọc theo thời gian">
+          <button type="button" class="qf-chip active" data-range="all"       onclick="onFilterPC('range','all')">Tất cả<span class="qf-n"></span></button>
+          <button type="button" class="qf-chip"        data-range="today"     onclick="onFilterPC('range','today')">Hôm nay<span class="qf-n"></span></button>
+          <button type="button" class="qf-chip"        data-range="7d"        onclick="onFilterPC('range','7d')">7 ngày<span class="qf-n"></span></button>
+          <button type="button" class="qf-chip"        data-range="month"     onclick="onFilterPC('range','month')">Tháng này<span class="qf-n"></span></button>
+          <button type="button" class="qf-chip"        data-range="lastmonth" onclick="onFilterPC('range','lastmonth')">Tháng trước<span class="qf-n"></span></button>
+        </div>
+        <div class="qf-right">
+          <div class="qf-select-wrap"><i class="ri-user-3-line"></i>
+            <select class="qf-select" id="pc-qf-nv" onchange="onFilterPC('nv',this.value)" aria-label="Lọc theo người ứng"><option value="">Tất cả người ứng</option></select>
+          </div>
+          <button type="button" class="qf-reset" id="pc-qf-reset" onclick="resetFilterPC()" title="Xóa bộ lọc"><i class="ri-close-line"></i> Xóa lọc</button>
+        </div>
+        <div class="qf-sum" id="pc-qf-sum"></div>
+      </div>
       <div class="tbl-wrap">
         <table><thead><tr><th>Mã phiếu</th><th>Mô tả</th><th>Người ứng</th><th>Tổng tiền</th><th>Số người</th><th>Ngày</th><th></th></tr></thead>
         <tbody id="pc-table"></tbody></table>
@@ -499,10 +560,10 @@
 <!-- ══════════ JAVASCRIPT ══════════ -->
 <script src="js/config.local.js?v=local-20260522-1"></script>
 <script src="js/branding.js?v=brand-20260522-1"></script>
-<script src="js/api.js?v=20260731-2"></script>
-<script src="js/ui.js?v=20260731-2"></script>
-<script src="js/modal.js?v=20260731-2"></script>
-<script src="js/logic.js?v=20260731-2"></script>
+<script src="js/api.js?v=20261125-25"></script>
+<script src="js/ui.js?v=20261125-25"></script>
+<script src="js/modal.js?v=20261125-25"></script>
+<script src="js/logic.js?v=20261125-25"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

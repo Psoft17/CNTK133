@@ -6,6 +6,7 @@ var splitMode = 'even';
 var _searchPC='', _searchNQ='', _searchCQ='', _searchTT='', _searchXOA='';
 var _dbAnimated = false;
 var _sbAnimated = false;
+var _bootPending = true;  // true cho tới khi màn khởi động (loader → sơn → menu) chạy xong phần hiện nội dung
 var currentPayerID = '';
 var currentUploadNvID = '';
 var currentQRNvID = '';
@@ -36,7 +37,7 @@ function stcCustom(color,icon,label,inner){ return `<div class="stat-card ${colo
 // ══════════════════════════════════════════════════════
 //  RENDER ALL
 // ══════════════════════════════════════════════════════
-function renderAll(d) { renderDashboard(d); renderNV(d); renderPC(d); renderQuy(d); renderTT(d); renderLichSuXoa(d); fillDrops(d); renderNotif(d); _animateSidebar(); }
+function renderAll(d) { renderDashboard(d); renderNV(d); renderPC(d); renderQuy(d); renderTT(d); renderLichSuXoa(d); fillDrops(d); renderNotif(d); }
 
 function renderDashboard(d) {
   // Người đã nghỉ chỉ hiện khi còn số dư chưa cân bằng — hết nợ thì ẩn khỏi tổng quan
@@ -50,11 +51,44 @@ function renderDashboard(d) {
   let topUng=null, topAmt=0; Object.keys(ungMap).forEach(id=>{ if(ungMap[id]>topAmt){topAmt=ungMap[id];topUng=id;} });
   const topTen = topUng ? (nvMap[topUng]?.hoTen||topUng) : '—';
 
-  document.getElementById('db-stats').innerHTML =
-    stc('blue','<i class="ri-group-line"></i>','Nhân viên',soDangLam+' người') +
-    stcCustom('gold','<i class="ri-trophy-line"></i>','Ứng nhiều nhất',`<div style="font-family:Be Vietnam Pro,sans-serif;font-size:15px;font-weight:800;color:#9a7020;margin-top:5px">${topTen}</div><div style="font-family:JetBrains Mono,monospace;font-size:13px;font-weight:700;color:#b8943a;margin-top:2px">${fVND(topAmt)}</div>`) +
-    stc('red','<i class="ri-arrow-down-circle-line"></i>','Đang nợ',neg+' người') +
-    stc('gold','<i class="ri-money-dollar-circle-line"></i>','Tổng chi tiêu',fVND(tongCT));
+  // Chi tiêu 6 tháng gần nhất (tính theo ngày lập phiếu) → biểu đồ cột nhỏ
+  const now = new Date(), months = [];
+  for (let k=5; k>=0; k--){ const m=new Date(now.getFullYear(), now.getMonth()-k, 1); months.push({y:m.getFullYear(), m:m.getMonth(), sum:0, cnt:0}); }
+  d.phieuChi.forEach(pc=>{ const dt=_pcDate(pc.ngayTao); if(!dt) return;
+    const b=months.find(x=>x.y===dt.getFullYear() && x.m===dt.getMonth()); if(b){ b.sum+=(+pc.soTienTong||0); b.cnt++; } });
+  const cur = months[5], maxM = Math.max(1, ...months.map(x=>x.sum));
+  const bars = months.map((x,i)=>`<div class="hs-bar${i===5?' now':''}" style="--i:${i}" data-sum="${x.sum}" data-lbl="T${x.m+1}" aria-label="Tháng ${x.m+1}/${x.y}: ${fVND(x.sum)}, ${x.cnt} phiếu"><i style="height:${Math.max(3, Math.round(x.sum/maxM*100))}%"><b class="hs-tip">${fVND(x.sum)}<small>${x.cnt} phiếu · ${x.m+1}/${x.y}</small></b></i><span>T${x.m+1}</span></div>`).join('');
+  const tongNo = sl.filter(n=>n.soDu<0).reduce((s,n)=>s-n.soDu,0);
+  const topNV = topUng ? (nvMap[topUng]||{id:topUng,hoTen:topTen}) : null;
+
+  document.getElementById('db-stats').innerHTML = `
+    <div class="hs">
+      <div class="hs-top"><span class="hs-label">Tổng chi tiêu</span><span class="hs-month" data-v="${cur.sum}" data-lbl="T${cur.m+1}"><span class="hs-m-l">T${cur.m+1}</span> · <b>${fVND(cur.sum)}</b></span></div>
+      <div class="hs-num">
+        <div class="sc-value">${fVND(tongCT)}</div>
+        <div class="hs-cap"><b>${d.phieuChi.length}</b> phiếu chi · tháng này <b>${cur.cnt}</b> phiếu</div>
+      </div>
+      <div class="hs-bars" aria-label="Chi tiêu 6 tháng gần nhất">${bars}</div>
+    </div>
+    <div class="hl">
+      <div class="hl-row">
+        <span class="hl-ic"><i class="ri-group-line"></i></span>
+        <div class="hl-main"><div class="hl-label">Nhân viên</div><div class="hl-sub">đang làm việc</div></div>
+        <div class="hl-val"><span class="sc-value">${soDangLam}</span><small>người</small></div>
+      </div>
+      <div class="hl-row">
+        <span class="hl-ic"><i class="ri-scales-3-line"></i></span>
+        <div class="hl-main"><div class="hl-label">Đang nợ</div>${neg
+          ? `<div class="hl-sub bad">Tổng nợ ${fVND(tongNo)}</div>`
+          : `<div class="hl-sub ok"><i class="ri-check-line"></i> Tất cả đã cân bằng</div>`}</div>
+        <div class="hl-val${neg?' debt':''}"><span class="sc-value">${neg}</span><small>người</small></div>
+      </div>
+      <div class="hl-row">
+        ${topNV ? avatarHtml(topNV,34) : '<span class="hl-ic"><i class="ri-trophy-line"></i></span>'}
+        <div class="hl-main"><div class="hl-label">Ứng nhiều nhất</div><div class="hl-sub">${topTen}</div></div>
+        <div class="hl-val amt">${fVND(topAmt)}</div>
+      </div>
+    </div>`;
 
   const sorted = sl.slice().sort((a,b) => {
     if (a.soDu>=0 && b.soDu>=0) return b.soDu-a.soDu;
@@ -73,12 +107,14 @@ function renderDashboard(d) {
       }).join('')
     : '<div class="empty"><span><i class="ri-user-line"></i></span>Chưa có nhân viên.</div>';
 
+  renderMe(d);
   renderSug('db-suggestions', d.goiYThanhToan, false, nvMap);
   document.getElementById('db-sug-ct').textContent = d.goiYThanhToan.length>0 ? d.goiYThanhToan.length+' giao dịch' : '';
   document.getElementById('db-recent').innerHTML = d.phieuChi.slice(0,8).map(pc=>
     `<tr><td><span class="badge bd-gold">${pc.id}</span></td><td style="font-weight:600">${pc.moTa}</td><td>${nvMap[pc.nguoiUngID]?.hoTen||pc.nguoiUngID}</td><td class="c-neu">${fVND(pc.soTienTong)}</td><td class="c-mut">${pc.ngayTao}</td></tr>`
   ).join('') || '<tr><td colspan="5"><div class="empty"><span><i class="ri-file-list-3-line"></i></span>Chưa có phiếu chi.</div></td></tr>';
-  if (!_dbAnimated) requestAnimationFrame(()=>_animateDashboard());
+  // Lúc khởi động (_bootPending) hiệu ứng vào trang do _flyInPage() đảm nhiệm
+  if (!_dbAnimated && !_bootPending) requestAnimationFrame(()=>_animateDashboard());
 }
 
 function _countUp(el, delay){
@@ -91,10 +127,14 @@ function _countUp(el, delay){
   if(!raw) return;
   const suffix=original.replace(/^-?[\d.,\s₫]+/,'');
   const duration=900;
+  let done=false;
+  // Chốt an toàn: rAF bị tạm dừng (tab ẩn…) thì vẫn trả về số thật, không kẹt ở giá trị dở dang
+  setTimeout(()=>{ done=true; el.textContent=original; }, delay+duration+300);
   setTimeout(()=>{
     const t0=performance.now();
     function tick(now){
-      const p=Math.min((now-t0)/duration,1);
+      if(done) return;
+      const p=Math.max(0,Math.min((now-t0)/duration,1));   // rAF có thể trả `now` < t0 → chặn âm
       const ease=1-Math.pow(1-p,4);
       const cur=Math.round(raw*ease);
       el.textContent=isCurrency?fVND(cur):(neg&&cur>0?'-':'')+Math.abs(cur)+suffix;
@@ -105,9 +145,41 @@ function _countUp(el, delay){
   },delay);
 }
 
+// Hover cột biểu đồ → nhãn tháng trên chip đổi + số tiền chạy mượt sang giá trị tháng đó; rời biểu đồ → về tháng hiện tại
+let _hsRaf=0, _hsBar=null;
+function _hsTween(label, to){
+  const chip=document.querySelector('#db-stats .hs-month'); if(!chip) return;
+  const lb=chip.querySelector('.hs-m-l'), vb=chip.querySelector('b'); if(!lb||!vb) return;
+  if (lb.textContent!==label){ lb.textContent=label; lb.classList.remove('flip'); void lb.offsetWidth; lb.classList.add('flip'); }
+  const from=+(chip.dataset.cur ?? chip.dataset.v ?? 0); chip.dataset.cur=to;
+  cancelAnimationFrame(_hsRaf);
+  const t0=performance.now(), dur=380;
+  const step=now=>{ const p=Math.max(0,Math.min((now-t0)/dur,1)), e=1-Math.pow(1-p,3);
+    vb.textContent=fVND(Math.round(from+(to-from)*e)); if(p<1) _hsRaf=requestAnimationFrame(step); };
+  _hsRaf=requestAnimationFrame(step);
+  setTimeout(()=>{ if(+chip.dataset.cur===to) vb.textContent=fVND(to); }, dur+120);   // chốt nếu rAF bị dừng
+}
+document.addEventListener('mouseover',e=>{
+  const bar=e.target.closest&&e.target.closest('#db-stats .hs-bar'); if(!bar||bar===_hsBar) return;
+  _hsBar=bar; _hsTween(bar.dataset.lbl, +bar.dataset.sum||0);
+});
+document.addEventListener('mouseout',e=>{
+  const bars=e.target.closest&&e.target.closest('#db-stats .hs-bars'); if(!bars||bars.contains(e.relatedTarget)) return;
+  _hsBar=null; const chip=document.querySelector('#db-stats .hs-month');
+  if (chip) _hsTween(chip.dataset.lbl, +chip.dataset.v||0);
+});
+
+// Cột biểu đồ 6 tháng mọc lên từ đáy (chỉ khi vào trang lần đầu, không lặp khi realtime render lại)
+function _heroBarsIn(){
+  const h=document.getElementById('db-stats'); if(!h) return;
+  h.classList.remove('bars-in'); void h.offsetWidth; h.classList.add('bars-in');
+  setTimeout(()=>h.classList.remove('bars-in'), 1600);
+}
+
 function _animateDashboard(){
   if (_dbAnimated) return;
   _dbAnimated = true;
+  _heroBarsIn();
   function run(el,kf,delay){ el.style.animation='none'; requestAnimationFrame(()=>{ el.style.animation=`${kf} .38s ease ${delay}ms both`; }); }
   document.querySelectorAll('#db-stats .stat-card').forEach((el,i)=>run(el,'dbStatIn',i*80));
   document.querySelectorAll('#db-balances .bal-item').forEach((el,i)=>run(el,i%2===0?'dbBalLeft':'dbBalRight',320+i*65));
@@ -136,13 +208,347 @@ function _animatePage(name){
   }
 }
 
+// Icon menu bật ra lần lượt khi thanh menu dài ra (chỉ chạy 1 lần lúc khởi động)
 function _animateSidebar(){
   if (_sbAnimated) return;
   _sbAnimated = true;
   document.querySelectorAll('.sb-item').forEach((el,i)=>{
     el.style.animation='none';
-    requestAnimationFrame(()=>{ el.style.animation=`sbItemIn .3s ease ${i*70}ms both`; });
+    requestAnimationFrame(()=>{ el.style.animation=`sbItemIn .3s ease ${120+i*70}ms both`; });
   });
+}
+
+// ── Các phần tử trong màn hình tỏa từ xa tụ về (CHỈ chạy 1 lần lúc tải xong) ──
+// Mỗi khối (tiêu đề, nút, thẻ thống kê, khung, bảng…) xuất phát cách vị trí thật `dist` px,
+// theo hướng từ tâm màn hình ra ngoài → cả bố cục như được hút từ bốn phía về giữa.
+// Trượt êm không nảy; mỗi khối 0.6s, lệch nhau 40ms → tổng ~0.9s. Chuyển trang không chạy lại.
+const PAGE_FLY = { duration:600, stagger:40, dist:260, scale:.92, fadeIn:.25, easing:'cubic-bezier(.33,1,.68,1)' };
+function _flyInPage(){
+  const main = document.querySelector('.main');
+  const page = document.querySelector('#app-body .page.active');
+  const els  = page ? [...page.querySelectorAll(
+    ':scope > .pg-header > *, :scope > .me-panel > *, :scope > .stats-row,:scope > .two-col > *, :scope > .card, :scope > .emp-grid'
+  )] : [];
+  if (!main || !els.length || !els[0].animate) { if (main) main.classList.remove('boot-hide'); return Promise.resolve(); }
+
+  // Tâm vùng nội dung đang nhìn thấy (bên phải thanh menu)
+  const mr = main.getBoundingClientRect();
+  const cx = (Math.max(mr.left,0) + window.innerWidth)/2, cy = window.innerHeight/2;
+
+  const anims = [];
+  els.forEach((el,i)=>{
+    const r = el.getBoundingClientRect();
+    let vx = r.left + r.width/2 - cx, vy = r.top + r.height/2 - cy;
+    const len = Math.hypot(vx,vy);
+    if (len < 1) { vx = 0; vy = -1; } else { vx /= len; vy /= len; }   // khối nằm đúng tâm → từ trên xuống
+    const dx = vx*PAGE_FLY.dist, dy = vy*PAGE_FLY.dist;
+    const timing = { duration:PAGE_FLY.duration, delay:i*PAGE_FLY.stagger, fill:'both' };
+    anims.push(el.animate([
+      { transform:`translate(${dx}px,${dy}px) scale(${PAGE_FLY.scale})` },
+      { transform:'translate(0,0) scale(1)' }
+    ], { ...timing, easing:PAGE_FLY.easing }));
+    // Độ mờ theo thời gian thực: hiện rõ khi còn ở xa để thấy đường bay
+    anims.push(el.animate([
+      { opacity:0 }, { opacity:1, offset:PAGE_FLY.fadeIn }, { opacity:1 }
+    ], { ...timing, easing:'linear' }));
+  });
+  main.classList.add('boot-fly');        // cắt phần bay ra ngoài, tránh hiện thanh cuộn ngang
+  main.classList.remove('boot-hide');    // cùng frame với animation (fill:both) → không nháy
+
+  // Số liệu dashboard chạy số khi các thẻ vừa đáp (thay cho hiệu ứng dashboard cũ lúc khởi động)
+  if (page.id === 'page-dashboard') {
+    _dbAnimated = true;
+    _heroBarsIn();
+    document.querySelectorAll('#db-me .me-amt').forEach(el=>_countUp(el,260));
+    document.querySelectorAll('#db-stats .sc-value').forEach((el,i)=>_countUp(el,300+i*60));
+    document.querySelectorAll('#db-balances .bi-amount').forEach((el,i)=>_countUp(el,450+i*50));
+  }
+
+  const total = PAGE_FLY.duration + PAGE_FLY.stagger*(els.length-1);
+  return Promise.race([
+    Promise.all(anims.map(a=>a.finished)).catch(()=>{}),
+    _sleep(total + 500)                  // dự phòng khi animation bị tạm dừng (tab ẩn…)
+  ]).then(()=>{
+    main.classList.remove('boot-fly');
+    anims.forEach(a=>a.cancel());        // trả về style CSS thường (hover…)
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  BOOT REVEAL — Loader v3 mờ đi → lớp sơn cam phủ màn hình bị tẩy (0.8s)
+//                → thanh menu dài ra + phần tử màn hình tỏa từ xa tụ về
+// ══════════════════════════════════════════════════════
+const BOOT_MIN_MS = 1200;   // giữ loader tối thiểu, tránh nháy khi dữ liệu về quá nhanh
+
+// Chờ 1 sự kiện (transitionend/animationend) trên đúng phần tử, có timeout dự phòng
+function _waitEvent(el, evt, ms, match){
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=()=>{ if(done) return; done=true; el.removeEventListener(evt,onEvt); resolve(); };
+    const onEvt=e=>{ if(e.target===el && (!match||match(e))) finish(); };
+    el.addEventListener(evt,onEvt);
+    setTimeout(finish,ms);
+  });
+}
+const _sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// Tẩy lớp sơn cam trên canvas: mép tẩy là đường cong uốn lượn (tổng 3 sóng sin ngẫu nhiên)
+// chạy chéo từ góc trái trên → góc phải dưới, kèm các đốm bị tẩy loang trước mép.
+function _eraseScreenPaint(cv, dur){
+  return new Promise(resolve=>{
+    const ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) return resolve();
+    const W = window.innerWidth, H = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio||1, 2);
+    cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+    const grad = ctx.createLinearGradient(0,0,W,H);
+    grad.addColorStop(0,'#f7941d'); grad.addColorStop(1,'#f15a29');
+
+    // Hệ trục chéo: s = khoảng cách dọc đường chéo (0 ở góc trái trên), t = vuông góc
+    const R = Math.SQRT1_2;
+    const toXY = (s,t)=>[(s+t)*R, (s-t)*R];
+    const L = (W+H)*R, tMin = -H*R, tMax = W*R;
+    const A = Math.max(40, Math.min(W,H)*0.09);          // biên độ đường cong
+    const rnd = (a,b)=>a+Math.random()*(b-a);
+    const waves = [[520,.55,5],[260,.30,8],[130,.15,12]].map(([len,amp,sp])=>({
+      k: 2*Math.PI/(len*rnd(.8,1.2)), amp, ph: rnd(0,6.28), sp: sp*(Math.random()<.5?-1:1)
+    }));
+    const spots = Array.from({length: Math.max(8, Math.round(W*H/50000))}, ()=>({
+      s: rnd(0,L), t: rnd(tMin,tMax), r: rnd(10, A*.6)
+    }));
+    const edge = (t,F,p)=>{ let v=0; for(const w of waves) v+=w.amp*Math.sin(t*w.k+w.ph+p*w.sp); return F+A*v; };
+    const ease = p=>p<.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;
+    const t0 = performance.now(), far = -A*3, ta = tMin-A, tb = tMax+A;
+    const steps = Math.ceil((tb-ta)/8);
+    let first = true, done = false;
+    const finish = ()=>{ if(!done){ done=true; resolve(); } };
+    setTimeout(finish, dur + 500);        // dự phòng: rAF bị tạm dừng (tab ẩn…) thì vẫn chạy tiếp
+
+    function frame(now){
+      if (done) return;
+      const p = Math.min(1,(now-t0)/dur);
+      const F = -A*1.2 + ease(p)*(L + A*2.4);           // vị trí mép tẩy
+      ctx.globalCompositeOperation='source-over';
+      ctx.clearRect(0,0,W,H); ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+      ctx.globalCompositeOperation='destination-out';
+      // Vùng đã tẩy: mọi điểm có s < edge(t)
+      ctx.beginPath();
+      let [x,y] = toXY(far,ta); ctx.moveTo(x,y);
+      for (let i=0;i<=steps;i++){ const t=ta+(tb-ta)*i/steps; [x,y]=toXY(edge(t,F,p),t); ctx.lineTo(x,y); }
+      [x,y] = toXY(far,tb); ctx.lineTo(x,y);
+      ctx.closePath(); ctx.fill();
+      // Đốm loang: xuất hiện khi mép tới gần rồi lớn dần cho tới khi bị mép nuốt
+      for (const sp of spots){
+        const d = F + A*2.2 - sp.s;
+        if (d>0){ const [cx,cy]=toXY(sp.s,sp.t); ctx.beginPath(); ctx.arc(cx,cy,Math.min(sp.r,d*.45),0,Math.PI*2); ctx.fill(); }
+      }
+      if (first){ first=false; cv.style.background='transparent'; }
+      if (p<1) requestAnimationFrame(frame); else finish();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+/* ── "Bạn là ..." — chọn thành viên trên lớp sơn cam lúc khởi động ──
+   Lưu lựa chọn vào localStorage (chỉ là tiện ích trên máy này) và window.ME_ID để dùng về sau. */
+const ME_KEY = 'cn133_me';
+window.ME_ID = (()=>{ try { return localStorage.getItem(ME_KEY) || ''; } catch(e){ return ''; } })();
+function getMe(){ return (D && D.nhanVien || []).find(nv=>nv.id===window.ME_ID) || null; }
+function doiNguoi(){
+  _bootPickMember(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, true)
+    .then(nv=>{ if(!nv) return; const el=document.getElementById('db-me'); if(el){ el.classList.remove('me-flash'); void el.offsetWidth; el.classList.add('me-flash'); } });
+}
+
+/* ── Khu "Của bạn" trên dashboard: số dư của người đã chọn + những việc cần lưu ý ── */
+function renderMe(d){
+  const box=document.getElementById('db-me'); if(!box || !d) return;
+  const sdMap={}; d.soDuList.forEach(n=>sdMap[n.id]=n);
+  const me=sdMap[window.ME_ID];
+  if (!me){
+    box.innerHTML=`<div class="me-empty">
+      <span class="me-empty-ic"><i class="ri-user-smile-line"></i></span>
+      <div class="me-empty-t"><b>Bạn là ai?</b><span>Chọn tên của bạn để xem nợ, dư nợ và những nhắc nhở dành riêng cho bạn.</span></div>
+      <button class="btn btn-gold btn-sm" onclick="doiNguoi()"><i class="ri-user-follow-line"></i> Chọn tên</button></div>`;
+    return;
+  }
+  const full=d.nhanVien.find(x=>x.id===me.id)||me;
+  const sd=me.soDu||0, st=sd<0?'neg':sd>0?'pos':'zer';
+  const stText = sd<0?'Bạn đang nợ':sd>0?'Mọi người đang nợ bạn':'Bạn đã cân bằng';
+  const now=new Date(), mLbl='T'+(now.getMonth()+1);
+  const inMonth=s=>{ const dt=_pcDate(s); return !!dt && dt.getFullYear()===now.getFullYear() && dt.getMonth()===now.getMonth(); };
+
+  // Tháng này: phần mình phải chịu, số phiếu tham gia, số tiền mình đã ứng
+  const pcMap={}; d.phieuChi.forEach(p=>pcMap[p.id]=p);
+  let phan=0, soPhieu=0;
+  (d.chiTietPhieuChi||[]).forEach(ct=>{ if(ct.nhanVienID!==me.id) return; const p=pcMap[ct.phieuChiID]; if(p && inMonth(p.ngayTao)){ phan+=(+ct.soTienChia||0); soPhieu++; } });
+  const daUng=d.phieuChi.filter(p=>p.nguoiUngID===me.id && inMonth(p.ngayTao)).reduce((s,p)=>s+(+p.soTienTong||0),0);
+  const nop=(d.quyChi||[]).filter(q=>q.nhanVienID===me.id)
+    .sort((a,b)=>((_pcDate(b.ngayNop)||0)-(_pcDate(a.ngayNop)||0)))[0];
+
+  // Những việc cần lưu ý (ưu tiên: phải trả → được nhận → nhắc thêm)
+  const tips=[];
+  const pay=(d.goiYThanhToan||[]).filter(t=>t.nguoiTraID===me.id);
+  const recv=(d.goiYThanhToan||[]).filter(t=>t.nguoiNhanID===me.id);
+  const lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), left=lastDay-now.getDate();
+  if (pay.length && now.getDate()>=25)
+    tips.push({k:'warn', ic:'ri-alarm-warning-line', html:`Còn <b>${left} ngày</b> là hết tháng — nhớ thanh toán công nợ nhé`});
+  pay.forEach(t=>tips.push({k:'debt', av:sdMap[t.nguoiNhanID]||{id:t.nguoiNhanID,hoTen:t.nguoiNhanTen},
+    html:`Chuyển <b class="c-neg">${fVND(t.soTien)}</b> cho <b>${t.nguoiNhanTen}</b>`,
+    btn:`<button class="btn btn-gold btn-sm" onclick="xacNhanGoiY('${t.nguoiTraID}','${t.nguoiNhanID}',${t.soTien})"><i class="ri-qr-code-line"></i> Trả ngay</button>`}));
+  recv.forEach(t=>tips.push({k:'recv', av:sdMap[t.nguoiTraID]||{id:t.nguoiTraID,hoTen:t.nguoiTraTen},
+    html:`<b>${t.nguoiTraTen}</b> cần trả bạn <b class="c-pos">${fVND(t.soTien)}</b>`,
+    btn:`<button class="btn btn-ghost btn-sm" onclick="fillTT('${t.nguoiTraID}','${t.nguoiNhanID}',${t.soTien})">Ghi nhận</button>`}));
+  if (!full.qrFileID)
+    tips.push({k: recv.length?'warn':'info', ic:'ri-qr-code-line',
+      html: recv.length ? 'Bạn chưa có <b>mã QR ngân hàng</b> — người khác sẽ khó chuyển tiền cho bạn' : 'Thêm <b>mã QR ngân hàng</b> để nhận tiền nhanh hơn',
+      btn:`<button class="btn btn-ghost btn-sm" onclick="triggerQRUpload('${me.id}')">Cập nhật QR</button>`});
+  if (!full.avatarFileID)
+    tips.push({k:'info', ic:'ri-camera-line', html:'Thêm <b>ảnh đại diện</b> để mọi người dễ nhận ra bạn',
+      btn:`<button class="btn btn-ghost btn-sm" onclick="triggerAvatarUpload('${me.id}')">Thêm ảnh</button>`});
+  // Thanh toán liên quan tới mình trong 7 ngày qua
+  const weekAgo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-7);
+  (d.thanhToanList||[]).filter(t=>(t.nguoiTraID===me.id||t.nguoiNhanID===me.id) && (_pcDate(t.ngayTao)||0)>=weekAgo).slice(0,3)
+    .forEach(t=>tips.push({k:'done', ic:'ri-check-double-line',
+      html: t.nguoiNhanID===me.id ? `<b>${t.nguoiTraTen}</b> đã trả bạn <b>${fVND(t.soTien)}</b> · <span class="me-d">${t.ngayTao}</span>`
+                                  : `Bạn đã trả <b>${t.nguoiNhanTen}</b> <b>${fVND(t.soTien)}</b> · <span class="me-d">${t.ngayTao}</span>`}));
+  if (!nop) tips.push({k:'info', ic:'ri-safe-2-line', html:'Bạn chưa nộp <b>quỹ chung</b> lần nào'});
+
+  const urgent=tips.filter(t=>t.k==='debt'||t.k==='warn').length;
+  const rows = tips.length
+    ? tips.map((t,i)=>`<div class="me-tip k-${t.k}" style="--i:${i}">
+        ${t.av ? avatarHtml(t.av,30) : `<span class="me-tip-ic"><i class="${t.ic}"></i></span>`}
+        <div class="me-tip-t">${t.html}</div>${t.btn||''}</div>`).join('')
+    : `<div class="me-tip k-done"><span class="me-tip-ic"><i class="ri-checkbox-circle-line"></i></span><div class="me-tip-t">Không có gì cần lưu ý — mọi thứ đều ổn!</div></div>`;
+
+  box.innerHTML=`
+    <div class="me-card me-${st}">
+      <div class="me-id">
+        ${avatarHtml(full,46)}
+        <div class="me-who"><span>Của bạn</span><b>${me.hoTen}</b></div>
+        <button type="button" class="me-switch" onclick="doiNguoi()" title="Chọn người khác"><i class="ri-arrow-left-right-line"></i> Đổi</button>
+      </div>
+      <div class="me-bal">
+        <span class="me-state">${st==='zer'?'<i class="ri-checkbox-circle-fill"></i> ':''}${stText}</span>
+        <div class="me-amt">${fVND(Math.abs(sd))}</div>
+      </div>
+      <div class="me-mini">
+        <div><span>Phần của bạn ${mLbl}</span><b>${fVND(phan)}</b><small>${soPhieu} phiếu</small></div>
+        <div><span>Bạn đã ứng ${mLbl}</span><b>${fVND(daUng)}</b></div>
+        <div><span>Nộp quỹ gần nhất</span><b>${nop ? (nop.ngayNop||'—') : '—'}</b>${nop?`<small>${fVND(nop.soTien)}</small>`:''}</div>
+      </div>
+    </div>
+    <div class="me-tips">
+      <div class="me-tips-h"><h3><i class="ri-notification-3-line"></i> Cần lưu ý</h3>${urgent?`<span class="me-n">${urgent}</span>`:''}</div>
+      <div class="me-list">${rows}</div>
+    </div>`;
+}
+
+// solo = mở lại từ nút "Đổi" trên dashboard (tự có nền cam, có nút đóng)
+function _bootPickMember(reduce, solo){
+  if (document.querySelector('.who-pick')) return Promise.resolve(null);
+  const list = (D && D.nhanVien || []).filter(dangLam)
+    .slice().sort((a,b)=>(b.id===window.ME_ID)-(a.id===window.ME_ID) || (a.hoTen||'').localeCompare(b.hoTen||'','vi'));
+  if (!list.length) return Promise.resolve(null);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'who-pick' + (reduce ? ' no-motion' : '') + (solo ? ' solo' : '');
+  wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-modal','true'); wrap.setAttribute('aria-labelledby','who-title');
+  wrap.innerHTML = `
+    ${solo ? '<button type="button" class="who-close" aria-label="Đóng"><i class="ri-close-line"></i></button>' : ''}
+    <div class="who-in">
+      <p class="who-eyebrow">Xin chào</p>
+      <h2 class="who-title" id="who-title">Bạn là<span class="who-dots"><i>.</i><i>.</i><i>.</i></span></h2>
+      <div class="who-grid" role="listbox" aria-label="Chọn thành viên">
+        ${list.map((nv,i)=>`<button type="button" class="who-chip${nv.id===window.ME_ID?' last':''}" role="option" data-id="${nv.id}" style="--i:${i}">
+            <span class="who-av">${avatarHtml(nv,56)}</span>
+            <span class="who-name">${nv.hoTen}</span>
+            ${nv.id===window.ME_ID?'<span class="who-tag">Lần trước</span>':''}
+          </button>`).join('')}
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  requestAnimationFrame(()=>wrap.classList.add('show'));
+  setTimeout(()=>wrap.classList.add('show'), 60);                 // phòng khi rAF bị tạm dừng
+  setTimeout(()=>wrap.classList.add('ready'), reduce ? 0 : 140 + list.length*45 + 600);
+  return new Promise(resolve=>{
+    let done=false;
+    const close=()=>{ if(done) return; done=true; document.removeEventListener('keydown',onKey);
+      wrap.classList.add('leave'); setTimeout(()=>{ wrap.remove(); resolve(null); }, 380); };
+    const onKey=e=>{ if(e.key==='Escape') close(); };
+    if (solo) document.addEventListener('keydown',onKey);
+    wrap.addEventListener('click', e=>{
+      if (solo && e.target.closest('.who-close')) { close(); return; }
+      const chip=e.target.closest('.who-chip'); if (!chip || done) return;
+      done=true; document.removeEventListener('keydown',onKey);
+      const nv=list.find(x=>x.id===chip.dataset.id);
+      window.ME_ID = nv.id;
+      try { localStorage.setItem(ME_KEY, nv.id); } catch(err){}
+      if (D) renderMe(D);                     // cập nhật khu "Của bạn" trên dashboard
+      chip.classList.add('picked'); wrap.classList.add('chosen');
+      chip.setAttribute('aria-selected','true');
+      const ten = (nv.hoTen||'').trim().split(/\s+/).pop();
+      const title = wrap.querySelector('.who-title');
+      title.classList.add('swap');
+      setTimeout(()=>{ title.textContent = `Chào ${ten}!`; title.classList.remove('swap'); }, reduce?0:180);
+      setTimeout(()=>{
+        wrap.classList.add('leave');
+        setTimeout(()=>{ wrap.remove(); resolve(nv); }, reduce?0:380);
+      }, reduce?250:750);
+    });
+  });
+}
+
+async function bootReveal(t0){
+  const loader = document.getElementById('boot-loader');
+  const sb     = document.querySelector('.sidebar');
+  const paint  = document.getElementById('screen-paint');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  await _sleep(Math.max(0, BOOT_MIN_MS - (performance.now() - (t0||0))));
+
+  // 1) Loader mờ dần (lộ ra nền sơn cam) rồi gỡ khỏi DOM
+  if (loader) {
+    loader.classList.add('hide');
+    setTimeout(()=>{ if (window.__blStop) window.__blStop(); loader.remove(); }, 450);
+  }
+
+  // 1b) Giữ nguyên lớp sơn cam, hỏi "Bạn là ..." — chọn xong mới chạy tiếp hiệu ứng
+  if (paint) {
+    await _sleep(reduce ? 0 : 320);        // để loader mờ gần hết
+    await _bootPickMember(reduce);
+  }
+
+  if (reduce) {
+    if (paint) paint.remove();
+    if (sb) sb.classList.remove('sb-boot');
+    const main = document.querySelector('.main'); if (main) main.classList.remove('boot-hide');
+    _bootPending = false;
+    return;
+  }
+
+  // 2) Lớp sơn cam trên màn hình bị tẩy từ góc trái trên → hết (0.8s)
+  const ERASE_MS = 800;
+  const jobs = [];
+  if (paint) {
+    jobs.push(_eraseScreenPaint(paint, ERASE_MS).then(()=>paint.remove()));
+    await _sleep(ERASE_MS / 2);             // sơn đi được 1 nửa → bắt đầu hiệu ứng menu
+  }
+
+  // 3) Song song: thanh menu dài ra vừa khít các mục (icon bật ra lần lượt)
+  //    + các phần tử trong màn hình tỏa từ xa tụ về vị trí
+  if (sb) {
+    sb.style.height = sb.scrollHeight + 'px';   // chiều cao nội dung thật (logo + mục menu + padding)
+    _animateSidebar();
+    jobs.push(_waitEvent(sb, 'transitionend', 1100, e=>e.propertyName==='height').then(()=>{
+      sb.classList.remove('sb-boot');
+      sb.style.height = '';                      // trả về height:auto
+    }));
+  }
+  jobs.push(_flyInPage());
+  _bootPending = false;
+  await Promise.all(jobs);
 }
 
 
@@ -237,25 +643,137 @@ function onSearchCQ(v){ _searchCQ=v.toLowerCase().trim(); _pgKey('cq').page=1; i
 function onSearchTT(v){ _searchTT=v.toLowerCase().trim(); _pgKey('tt').page=1; if(D) renderTT(D); }
 function onSearchXOA(v){ _searchXOA=v.toLowerCase().trim(); _pgKey('xoa').page=1; if(D) renderLichSuXoa(D); }
 
+/* ── Bộ lọc nhanh phiếu chi: theo khoảng thời gian + người ứng ── */
+var _pcFilter = { range:'all', nv:'' };
+function _pcDate(s){ const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s||''); return m ? new Date(+m[3], +m[2]-1, +m[1]) : null; }
+function _pcInRange(s, r){
+  if (r==='all') return true;
+  const dt=_pcDate(s); if (!dt) return false;
+  const n=new Date(), today=new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  if (r==='today') return dt.getTime()===today.getTime();
+  if (r==='7d'){ const from=new Date(today); from.setDate(from.getDate()-6); return dt>=from && dt<=today; }
+  if (r==='month') return dt.getFullYear()===today.getFullYear() && dt.getMonth()===today.getMonth();
+  if (r==='lastmonth'){ const lm=new Date(today.getFullYear(), today.getMonth()-1, 1); return dt.getFullYear()===lm.getFullYear() && dt.getMonth()===lm.getMonth(); }
+  return true;
+}
+function onFilterPC(k, v){
+  if (_pcFilter[k]===v) return;
+  _pcFilter[k]=v; _pgKey('pc').page=1;
+  if (D) renderPC(D);
+  const tb=document.getElementById('pc-table');           // hiệu ứng làm mới bảng
+  if (tb){ tb.classList.remove('qf-flash'); void tb.offsetWidth; tb.classList.add('qf-flash'); }
+}
+function resetFilterPC(){
+  _pcFilter={ range:'all', nv:'' };
+  const s=document.getElementById('search-pc'); if (s) s.value='';
+  _searchPC=''; _pgKey('pc').page=1;
+  if (D) renderPC(D);
+}
+
 function renderPC(d) {
   const nameMap={}; d.nhanVien.forEach(nv=>nameMap[nv.id]=nv.hoTen);
   const cntMap={}; (d.chiTietPhieuChi||[]).forEach(ct=>cntMap[ct.phieuChiID]=(cntMap[ct.phieuChiID]||0)+1);
   let list=d.phieuChi;
   if(_searchPC) list=list.filter(pc=>(pc.id||'').toLowerCase().includes(_searchPC)||(pc.moTa||'').toLowerCase().includes(_searchPC)||(nameMap[pc.nguoiUngID]||'').toLowerCase().includes(_searchPC));
+
+  // Ô chọn người ứng: chỉ những người đã từng ứng (giữ lựa chọn hiện tại)
+  const sel=document.getElementById('pc-qf-nv');
+  if (sel){
+    const ids=[...new Set(d.phieuChi.map(pc=>pc.nguoiUngID))].filter(Boolean)
+      .sort((a,b)=>(nameMap[a]||a).localeCompare(nameMap[b]||b,'vi'));
+    if (_pcFilter.nv && !ids.includes(_pcFilter.nv)) _pcFilter.nv='';
+    sel.innerHTML='<option value="">Tất cả người ứng</option>'+ids.map(id=>`<option value="${id}">${nameMap[id]||id}</option>`).join('');
+    sel.value=_pcFilter.nv;
+    sel.parentElement.classList.toggle('on', !!_pcFilter.nv);
+  }
+  if (_pcFilter.nv) list=list.filter(pc=>pc.nguoiUngID===_pcFilter.nv);
+
+  // Số lượng trên từng chip (theo tìm kiếm + người ứng hiện tại)
+  document.querySelectorAll('#pc-qf .qf-chip').forEach(ch=>{
+    const r=ch.dataset.range;
+    ch.classList.toggle('active', r===_pcFilter.range);
+    const n=ch.querySelector('.qf-n'); if (n) n.textContent=list.filter(pc=>_pcInRange(pc.ngayTao,r)).length;
+  });
+  list=list.filter(pc=>_pcInRange(pc.ngayTao,_pcFilter.range));
+
+  const filtered = _pcFilter.range!=='all' || !!_pcFilter.nv || !!_searchPC;
+  const rs=document.getElementById('pc-qf-reset'); if (rs) rs.classList.toggle('show', filtered);
+  const sum=document.getElementById('pc-qf-sum');
+  if (sum) sum.innerHTML = filtered
+    ? `<b>${list.length}</b> phiếu · Tổng <b class="c-neu">${fVND(list.reduce((s,pc)=>s+(+pc.soTienTong||0),0))}</b>`
+    : '';
+
   _pgRender('pc', list, 'pc-table', 'pc-pgctrl', pc=>`<tr>
     <td><span class="badge bd-gold">${pc.id}</span></td>
     <td style="font-weight:600">${pc.moTa}</td>
     <td>${nameMap[pc.nguoiUngID]||pc.nguoiUngID}</td>
     <td class="c-neu">${fVND(pc.soTienTong)}</td>
-    <td><span class="badge bd-gray">${cntMap[pc.id]||1} người</span></td>
+    <td><span class="badge bd-gray pc-ppl" data-pc="${pc.id}" tabindex="0"><i class="ri-group-line"></i>${cntMap[pc.id]||1} người</span></td>
     <td class="c-mut">${pc.ngayTao}</td>
     <td><div class="action-btns">
       <button class="btn btn-ghost btn-sm" onclick="xemChiTiet('${pc.id}')">Chi tiết</button>
       <button class="btn-icon edit" onclick="moSuaPC('${pc.id}')"><i class="ri-edit-line"></i></button>
       <button class="btn-icon del"  onclick="xoaPhieu('PC','${pc.id}')"><i class="ri-delete-bin-line"></i></button>
     </div></td></tr>`,
-  '<div class="empty"><span><i class="ri-file-list-3-line"></i></span>Chưa có phiếu chi.</div>');
+  filtered
+    ? '<div class="empty"><span><i class="ri-filter-off-line"></i></span>Không có phiếu chi phù hợp bộ lọc.</div>'
+    : '<div class="empty"><span><i class="ri-file-list-3-line"></i></span>Chưa có phiếu chi.</div>');
 }
+
+/* ── Di chuột / chạm vào "N người" → bảng nổi avatar những người tham gia phiếu ── */
+let _pplPop=null, _pplFor=null, _pplHideT=0, _pplShownAt=0;
+function _pplHtml(pcID){
+  if (!D) return '';
+  const pc=D.phieuChi.find(p=>p.id===pcID); if (!pc) return '';
+  const nvMap={}; D.nhanVien.forEach(nv=>nvMap[nv.id]=nv);
+  let parts=(D.chiTietPhieuChi||[]).filter(ct=>ct.phieuChiID===pcID).map(ct=>({id:ct.nhanVienID, amt:ct.soTienChia}));
+  if (!parts.length) parts=[{id:pc.nguoiUngID, amt:pc.soTienTong}];
+  parts.sort((a,b)=>(b.id===pc.nguoiUngID)-(a.id===pc.nguoiUngID) || (b.amt||0)-(a.amt||0));
+  const nv=id=>nvMap[id]||{id, hoTen:id, avatarFileID:''};
+  const stack=parts.slice(0,6).map((p,i)=>`<span class="ppl-av" style="--i:${i}">${avatarHtml(nv(p.id),30)}</span>`).join('')
+    + (parts.length>6?`<span class="ppl-more">+${parts.length-6}</span>`:'');
+  const rows=parts.map((p,i)=>`<div class="ppl-row" style="--i:${i}">${avatarHtml(nv(p.id),24)}
+      <span class="ppl-name">${nv(p.id).hoTen}${p.id===pc.nguoiUngID?'<em>ứng tiền</em>':''}</span>
+      <span class="ppl-amt">${fVND(p.amt)}</span></div>`).join('');
+  const payerIn=parts.some(p=>p.id===pc.nguoiUngID);
+  const foot=payerIn?'':`<div class="ppl-foot">${avatarHtml(nv(pc.nguoiUngID),18)}<span>Ứng tiền: <b>${nv(pc.nguoiUngID).hoTen}</b> (không tham gia)</span></div>`;
+  return `<div class="ppl-head"><div class="ppl-stack">${stack}</div><div class="ppl-title"><b>${parts.length}</b> người tham gia</div></div><div class="ppl-list">${rows}</div>${foot}`;
+}
+function _pplShow(el){
+  clearTimeout(_pplHideT);
+  if (_pplFor===el && _pplPop.classList.contains('show')) return;
+  const html=_pplHtml(el.dataset.pc); if (!html) return;
+  if (!_pplPop){
+    _pplPop=document.createElement('div'); _pplPop.className='ppl-pop'; _pplPop.setAttribute('role','tooltip');
+    _pplPop.addEventListener('mouseenter',()=>clearTimeout(_pplHideT));
+    _pplPop.addEventListener('mouseleave',()=>_pplHide());
+    document.body.appendChild(_pplPop);
+  }
+  _pplFor=el; _pplPop.innerHTML=html;
+  _pplPop.classList.remove('show','below'); _pplPop.style.left='0px'; _pplPop.style.top='0px';
+  const r=el.getBoundingClientRect(), pw=_pplPop.offsetWidth, ph=_pplPop.offsetHeight, g=10;
+  let left=r.left+r.width/2-pw/2; left=Math.max(12, Math.min(left, window.innerWidth-pw-12));
+  let top=r.top-ph-g; const below = top<12; if (below) top=r.bottom+g;
+  _pplPop.style.left=left+'px'; _pplPop.style.top=top+'px';
+  _pplPop.style.setProperty('--ax', (r.left+r.width/2-left)+'px');
+  _pplPop.classList.toggle('below', below);
+  void _pplPop.offsetWidth; _pplPop.classList.add('show'); _pplShownAt=performance.now();
+}
+function _pplHide(delay){
+  clearTimeout(_pplHideT);
+  _pplHideT=setTimeout(()=>{ if(_pplPop) _pplPop.classList.remove('show'); _pplFor=null; }, delay==null?120:delay);
+}
+document.addEventListener('mouseover',e=>{ const el=e.target.closest&&e.target.closest('.pc-ppl'); if(el) _pplShow(el); });
+document.addEventListener('mouseout',e=>{ const el=e.target.closest&&e.target.closest('.pc-ppl'); if(el && !el.contains(e.relatedTarget)) _pplHide(); });
+document.addEventListener('focusin',e=>{ const el=e.target.closest&&e.target.closest('.pc-ppl'); if(el) _pplShow(el); });
+document.addEventListener('focusout',e=>{ if(e.target.closest&&e.target.closest('.pc-ppl')) _pplHide(); });
+document.addEventListener('click',e=>{      // màn hình cảm ứng: chạm để mở/đóng
+  const el=e.target.closest&&e.target.closest('.pc-ppl');
+  // (chạm còn phát mouseover ngay trước click → chỉ đóng nếu bảng đã mở từ trước đó)
+  if (el){ if(_pplFor===el && _pplPop.classList.contains('show') && performance.now()-_pplShownAt>400) _pplHide(0); else _pplShow(el); }
+  else if (_pplPop && !_pplPop.contains(e.target)) _pplHide(0);
+});
+window.addEventListener('scroll',e=>{ if(!_pplPop || _pplPop.contains(e.target)) return; _pplHide(0); },true);
 
 function xemChiTiet(pcID) {
   if (!D) return;
@@ -988,7 +1506,7 @@ else _initDatePickers();
 function toast(msg,type){
   const w=document.getElementById('toast-wrap');
   const el=document.createElement('div');
-  const colors={ok:'#10b981',err:'#ef4444',info:'#3b82f6'};
+  const colors={ok:'#2b8a57',err:'#c8323c',info:'#2c3a5c'};
   const icons={ok:'ri-checkbox-circle-line',err:'ri-close-circle-line',info:'ri-information-line'};
   const c=colors[type]||colors.info;
   el.style.cssText=`padding:12px 16px;border-radius:12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;min-width:240px;max-width:340px;background:#fff;color:#0f172a;box-shadow:0 8px 32px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.08);pointer-events:auto;animation:slideR .25s ease;border:1px solid #e2e8f0;border-left:4px solid ${c}`;

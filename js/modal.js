@@ -1,4 +1,4 @@
-// ══════════════════════════════════════════════════════
+﻿// ══════════════════════════════════════════════════════
 //  CROP ENGINE
 // ══════════════════════════════════════════════════════
 var _c = { img:null, mime:'image/jpeg', mode:'avatar', srcCX:0, srcCY:0, srcR:0, minR:0, W:0, down:false, lx:0, ly:0 };
@@ -34,7 +34,7 @@ function _draw() {
     ov.beginPath(); ov.arc(p.cx,p.cy,p.R,0,Math.PI*2); ov.fill();
     ov.globalCompositeOperation='source-over';
     ov.beginPath(); ov.arc(p.cx,p.cy,p.R,0,Math.PI*2);
-    ov.strokeStyle='rgba(201,168,76,.95)'; ov.lineWidth=2.5; ov.stroke();
+    ov.strokeStyle='rgba(242,113,28,.95)'; ov.lineWidth=2.5; ov.stroke();
     const sx=_c.srcCX-_c.srcR, sy=_c.srcCY-_c.srcR, ss=_c.srcR*2;
     [64,40,28].forEach(sz=>{
       const pc=document.getElementById('cpv-'+sz); if(!pc) return;

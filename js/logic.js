@@ -454,14 +454,17 @@ async function cropConfirm() {
 //  BOOT
 // ══════════════════════════════════════════════════════
 (async function init() {
+  const t0 = performance.now();
   try {
     D = await loadAllData();
     renderAll(D);
-    document.getElementById('global-loading').style.display='none';
     document.getElementById('app-body').style.display='block';
     startRealtime();   // 🔥 WebSocket realtime
   } catch(err) {
-    document.getElementById('global-loading').innerHTML=
+    const gl = document.getElementById('global-loading');
+    gl.style.display='block';
+    gl.innerHTML=
       `<p style="color:var(--red);font-size:14px">⚠️ Lỗi kết nối Supabase:<br>${err.message}<br><br><small>Kiểm tra SUPABASE_URL và SUPABASE_ANON trong js/config.local.js.</small></p>`;
   }
+  bootReveal(t0);   // Loader v3 → thanh menu dài ra → xóa lớp sơn cam
 })();
