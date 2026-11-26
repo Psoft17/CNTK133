@@ -99,28 +99,39 @@ async function doTaoPC(btn) {
   let moTa = document.getElementById('pc-mota').value.trim();
   if (!moTa) {
     const chip = document.querySelector('.mota-chip.on');
-    if (chip) moTa = chip.textContent.replace(/^[^ ]+ /,'').trim();
+    // Ưu tiên data-ten (nút giờ dùng icon <i>, không còn emoji đứng đầu chữ để cắt bỏ)
+    if (chip) moTa = (chip.dataset.ten || chip.textContent.replace(/^[^ ]+ /,'')).trim();
   }
-  if (!moTa) return mAlert('pc-alert','⚠️ Chọn loại chi tiêu!',false);
-  const soTien = Number(document.getElementById('pc-sotien').value);
+  const soTien = moneyVal('pc-sotien');          // ô hiển thị dạng 900.000 → lấy lại số
   const payer  = document.getElementById('pc-nguoiung').value;
   const ngay   = document.getElementById('pc-ngay').value.trim() || todayStr();
   const ghiChu = document.getElementById('pc-ghichu').value.trim();
-  if (!soTien||soTien<1000) return mAlert('pc-alert','⚠️ Số tiền không hợp lệ!',false);
-  if (!payer) return mAlert('pc-alert','⚠️ Chọn người ứng tiền!',false);
-  if (ngay && !/^\d{2}\/\d{2}\/\d{4}$/.test(ngay)) return mAlert('pc-alert','⚠️ Ngày không đúng định dạng!',false);
 
   const dsChi = [];
   if (D) D.nhanVien.forEach(nv => {
     const row = document.getElementById('prow-'+nv.id);
     if (!row||!row.classList.contains('on')) return;
     const amt = document.getElementById('amt-'+nv.id);
-    dsChi.push({ nvID: nv.id, soTien: Number(amt?.value)||0 });
+    dsChi.push({ nvID: nv.id, soTien: parseMoney(amt?.value) });   // ô hiển thị dạng 120.000
   });
-  if (!dsChi.length) return mAlert('pc-alert','⚠️ Chọn ít nhất 1 người tham gia!',false);
-  if (splitMode==='custom') {
+
+  // Kiểm tra hết một lượt → mọi ô thiếu/sai cùng rung + viền đỏ; thông báo lỗi đầu tiên
+  const errs = [];
+  if (!moTa) {
+    const khac = document.querySelector('.mota-chip.on[data-ten="Khác"]');
+    errs.push([khac ? 'pc-mota' : document.querySelector('#modal-phieuchi .mota-modules'), khac ? '⚠️ Nhập mô tả chi tiêu!' : '⚠️ Chọn loại chi tiêu!']);
+  }
+  if (!soTien||soTien<1000) errs.push(['pc-sotien','⚠️ Số tiền không hợp lệ!']);
+  if (!payer) errs.push(['pc-nguoiung','⚠️ Chọn người ứng tiền!']);
+  if (ngay && !/^\d{2}\/\d{2}\/\d{4}$/.test(ngay)) errs.push(['pc-ngay','⚠️ Ngày không đúng định dạng!']);
+  if (!dsChi.length) errs.push(['pc-parts','⚠️ Chọn ít nhất 1 người tham gia!']);
+  else if (splitMode==='custom' && soTien) {
     const sum = dsChi.reduce((s,x)=>s+x.soTien,0);
-    if (Math.abs(sum-soTien)>1) return mAlert('pc-alert','⚠️ Tổng chia chưa khớp!',false);
+    if (Math.abs(sum-soTien)>1) errs.push(['pc-parts','⚠️ Tổng chia chưa khớp!']);
+  }
+  if (errs.length) {
+    flagInvalid(errs.map(e=>e[0]));
+    return mAlert('pc-alert', errs[0][1], false);
   }
 
   const moTaFull = ghiChu ? moTa+' · '+ghiChu : moTa;

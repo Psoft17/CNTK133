@@ -6,7 +6,7 @@
 <title data-brand="pageTitle">App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261125-25">
+<link rel="stylesheet" href="css/style.css?v=20261126-14">
 <link rel="icon" href="icon/big.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon/big.png">
@@ -284,25 +284,36 @@
 
 <!-- Tạo phiếu chi -->
 <div class="modal-overlay" id="modal-phieuchi" onclick="closeOnBg(event,'modal-phieuchi')">
-  <div class="modal modal-lg">
+  <div class="modal modal-lg modal-wide">
     <div class="modal-head"><h3><i class="ri-file-add-line"></i> Tạo phiếu chi mới</h3><button class="modal-close" onclick="closeModal('modal-phieuchi')"><i class="ri-close-line"></i></button></div>
-    <div class="modal-body">
-      <div id="pc-alert"></div>
+    <div class="modal-body pc-form">
+      <div id="pc-alert" class="pc-alert"></div>
+      <!-- Cột trái: thông tin phiếu -->
+      <div class="pc-col pc-col-main">
+      <div class="pc-col-h"><span>01</span> Thông tin phiếu</div>
       <div class="fgroup">
         <label>Loại chi tiêu *</label>
         <div class="mota-modules">
-          <span class="mota-chip" onclick="chonModule(this,'Cà Phê')">☕ Cà Phê</span>
-          <span class="mota-chip" onclick="chonModule(this,'Ăn Sáng')">🍛 Ăn Sáng</span>
-          <span class="mota-chip" onclick="chonModule(this,'Ăn Trưa')">🍱 Ăn Trưa</span>
-          <span class="mota-chip" onclick="chonModule(this,'Ăn Vặt')">🍿 Ăn Vặt</span>
-          <span class="mota-chip" onclick="chonModule(this,'Trà Sữa')">🧋 Trà Sữa</span>
-          <span class="mota-chip" onclick="chonModule(this,'Khác')"><i class="ri-edit-line"></i> Khác</span>
+          <span class="mota-chip" data-ten="Cà Phê"  onclick="chonModule(this,'Cà Phê')"><i class="ri-cup-line"></i> Cà Phê</span>
+          <span class="mota-chip" data-ten="Ăn Sáng" onclick="chonModule(this,'Ăn Sáng')"><i class="ri-sun-line"></i> Ăn Sáng</span>
+          <span class="mota-chip" data-ten="Ăn Trưa" onclick="chonModule(this,'Ăn Trưa')"><i class="ri-restaurant-2-line"></i> Ăn Trưa</span>
+          <span class="mota-chip" data-ten="Ăn Vặt"  onclick="chonModule(this,'Ăn Vặt')"><i class="ri-cake-3-line"></i> Ăn Vặt</span>
+          <span class="mota-chip" data-ten="Trà Sữa" onclick="chonModule(this,'Trà Sữa')"><i class="ri-drinks-2-line"></i> Trà Sữa</span>
+          <span class="mota-chip" data-ten="Khác"    onclick="chonModule(this,'Khác')"><i class="ri-edit-line"></i> Khác</span>
         </div>
         <input id="pc-mota" type="text" placeholder="Nhập mô tả..." style="display:none">
       </div>
-      <div class="fgroup"><label>Tổng tiền (VNĐ) *</label><div class="money-wrap"><input id="pc-sotien" type="number" oninput="onTotalChange();updateMoneyDisplay('pc-sotien','pc-money')"><span class="money-display" id="pc-money"></span></div></div>
-      <div class="fgroup"><label>Ngày tạo (để trống = hôm nay)</label><input id="pc-ngay" type="text" placeholder="DD/MM/YYYY" maxlength="10" oninput="formatDateInput(this)"></div>
-      <div class="fgroup"><label>Người ứng tiền *</label><select id="pc-nguoiung" onchange="onPayerChange()"><option value="">— Chọn người ứng tiền —</option></select></div>
+      <div class="fgroup pc-total"><label>Tổng tiền (VNĐ) *</label><div class="money-wrap"><input id="pc-sotien" type="text" inputmode="numeric" autocomplete="off" placeholder="0" oninput="fmtMoneyInput(this);onTotalChange()"></div></div>
+      <div class="pc-row2">
+        <div class="fgroup"><label>Người ứng tiền *</label><select id="pc-nguoiung" onchange="onPayerChange()"><option value="">— Chọn người ứng tiền —</option></select></div>
+        <div class="fgroup"><label>Ngày tạo (để trống = hôm nay)</label><input id="pc-ngay" type="text" placeholder="DD/MM/YYYY" maxlength="10" oninput="formatDateInput(this)"></div>
+      </div>
+      <div class="fgroup"><label>Ghi chú</label><input id="pc-ghichu" type="text" placeholder="Ghi chú thêm (tùy chọn)"></div>
+      </div>
+      <!-- Cột phải: chia tiền cho ai -->
+      <div class="pc-col pc-col-split">
+      <!-- Tổng kết chia tiền nằm cùng hàng tiêu đề cột để luôn nhìn thấy (trước nằm cuối danh sách, bị khuất khi đông người) -->
+      <div class="pc-col-h"><span>02</span> Chia tiền<div class="split-summary" id="split-summary"></div></div>
       <div class="fgroup">
         <label>Cách chia tiền</label>
         <div class="split-toggle">
@@ -318,11 +329,11 @@
           <button onclick="clearAllParts()">Bỏ chọn</button>
         </div>
       </div>
-      <div class="split-summary" id="split-summary"></div>
-      <div class="fgroup"><label>Ghi chú</label><input id="pc-ghichu" type="text" placeholder="Ghi chú thêm (tùy chọn)"></div>
+      </div>
     </div>
-    <div class="modal-foot">
-      <button class="btn btn-ghost" onclick="closeModal('modal-phieuchi')">Huỷ</button>
+    <div class="modal-foot pc-foot">
+      <!-- Tạm ẩn nút Huỷ theo yêu cầu — vẫn đóng được bằng nút × hoặc bấm ra ngoài. Mở lại: bỏ comment dòng dưới.
+      <button class="btn btn-ghost" onclick="closeModal('modal-phieuchi')">Huỷ</button> -->
       <button class="btn btn-gold" onclick="doTaoPC(this)"><i class="ri-check-line"></i> Tạo phiếu chi</button>
     </div>
   </div>
@@ -560,10 +571,10 @@
 <!-- ══════════ JAVASCRIPT ══════════ -->
 <script src="js/config.local.js?v=local-20260522-1"></script>
 <script src="js/branding.js?v=brand-20260522-1"></script>
-<script src="js/api.js?v=20261125-25"></script>
-<script src="js/ui.js?v=20261125-25"></script>
-<script src="js/modal.js?v=20261125-25"></script>
-<script src="js/logic.js?v=20261125-25"></script>
+<script src="js/api.js?v=20261126-14"></script>
+<script src="js/ui.js?v=20261126-14"></script>
+<script src="js/modal.js?v=20261126-14"></script>
+<script src="js/logic.js?v=20261126-14"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
