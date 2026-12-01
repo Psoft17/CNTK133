@@ -1101,7 +1101,7 @@ function resetPCForm(){
   document.getElementById('pc-mota').value=''; document.getElementById('pc-mota').style.display='none';
   document.getElementById('pc-sotien').value=''; document.getElementById('pc-ngay').value='';
   document.getElementById('pc-nguoiung').value=''; document.getElementById('pc-ghichu').value='';
-  document.getElementById('pc-money').textContent='';
+  const pcMoney=document.getElementById('pc-money'); if(pcMoney) pcMoney.textContent='';   // form mới không còn ô này
   currentPayerID=''; document.getElementById('split-summary').style.display='none'; clearAllParts();
 }
 function chonModule(el,ten){

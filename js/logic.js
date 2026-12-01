@@ -148,9 +148,10 @@ async function doTaoPC(btn) {
   const { error: e2 } = await sb.from('chi_tiet_phieu_chi').insert(rows);
   resetBtn(btn,'<i class="ri-check-line"></i> Tạo phiếu chi');
   if (e2) return mAlert('pc-alert','❌ '+e2.message,false);
-  resetPCForm();
+  // Đã lưu xong → đóng form + báo trước, dọn form sau (lỗi khi dọn không được giữ form lại, tránh bấm gửi trùng)
   closeModal('modal-phieuchi');
   toast('✅ Tạo phiếu chi thành công!','ok');
+  resetPCForm();
 }
 
 async function doNopQuy(btn) {
